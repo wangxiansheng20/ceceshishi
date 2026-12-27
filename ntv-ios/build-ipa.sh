@@ -12,7 +12,7 @@ mkdir -p "$APP"
 
 xcrun --sdk iphoneos clang -arch arm64 -isysroot "$SDK" \
     -miphoneos-version-min=15.0 -fobjc-arc -O2 -Wall \
-    -framework UIKit -framework Foundation -framework AVFoundation -framework WebKit \
+    -framework UIKit -framework Foundation -framework CoreGraphics -framework AVFoundation -framework WebKit \
     -framework UniformTypeIdentifiers \
     -framework QuartzCore \
     "$ROOT/main.m" "$ROOT/AppDelegate.m" "$ROOT/M3UParser.m" \
