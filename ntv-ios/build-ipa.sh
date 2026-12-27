@@ -22,6 +22,7 @@ xcrun --sdk iphoneos clang -arch arm64 -isysroot "$SDK" \
 cp "$ROOT/Info.plist" "$APP/Info.plist"
 cp "$ROOT/channels.m3u" "$APP/channels.m3u"
 cp "$ROOT/ysp_channels.m3u" "$APP/ysp_channels.m3u"
+cp "$ROOT"/AppIcon*.png "$APP/"
 
 # Ad-hoc signature: TrollStore re-signs with its own trusted certificate on install.
 codesign --force --sign - --entitlements "$ROOT/nTv-iOS.entitlements" \

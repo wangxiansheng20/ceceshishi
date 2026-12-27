@@ -11,11 +11,17 @@
 @property (nonatomic, strong) NSMutableSet<NSString *> *favorites;
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) UISearchBar *searchBar;
+@property (nonatomic, strong) UIButton *menuButton;
 @property (nonatomic, strong) UIView *playerView;
 @property (nonatomic, strong) AVPlayer *player;
 @property (nonatomic, strong) AVPlayerLayer *playerLayer;
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, strong) UIButton *favButton;
+@property (nonatomic, strong) UIButton *backButton;
+@property (nonatomic, strong) UIButton *importButton;
+@property (nonatomic, strong) UIButton *prevButton;
+@property (nonatomic, strong) UIButton *nextButton;
+@property (nonatomic, strong) UIButton *scaleButton;
 @property (nonatomic, assign) BOOL aspectFill;
 @property (nonatomic, assign) NSInteger currentIndex;
 @property (nonatomic, assign) NSInteger autoSwitchCount;
@@ -75,10 +81,21 @@
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     CGFloat w = self.view.bounds.size.width, h = self.view.bounds.size.height;
-    self.searchBar.frame = CGRectMake(0, 0, w - 84, 52);
-    self.tableView.frame = CGRectMake(0, 52, w, h - 52);
+    UIEdgeInsets safe = self.view.safeAreaInsets;
+    CGFloat left = safe.left, right = w - safe.right, top = safe.top, bottom = h - safe.bottom;
+    CGFloat listTop = top + 2;
+    self.searchBar.frame = CGRectMake(left, listTop, MAX(0, right - left - 80), 48);
+    self.menuButton.frame = CGRectMake(right - 78, listTop + 4, 78, 40);
+    self.tableView.frame = CGRectMake(left, listTop + 50, right - left, MAX(0, bottom - listTop - 50));
     self.playerView.frame = self.view.bounds;
     self.playerLayer.frame = self.playerView.bounds;
+    self.backButton.frame = CGRectMake(left + 8, top + 8, 62, 36);
+    self.importButton.frame = CGRectMake(right - 112, top + 8, 52, 36);
+    self.favButton.frame = CGRectMake(right - 56, top + 8, 48, 36);
+    self.titleLabel.frame = CGRectMake(left + 78, top + 8, MAX(0, right - left - 78 - 120), 36);
+    self.prevButton.frame = CGRectMake(left + 8, bottom - 46, 86, 38);
+    self.nextButton.frame = CGRectMake(left + 102, bottom - 46, 86, 38);
+    self.scaleButton.frame = CGRectMake(right - 96, bottom - 46, 88, 38);
 }
 
 #pragma mark - List UI
@@ -92,12 +109,14 @@
     self.searchBar.delegate = self;
     [self.view addSubview:self.searchBar];
 
-    UIButton *menu = [UIButton buttonWithType:UIButtonTypeSystem];
-    menu.frame = CGRectMake(w - 84, 0, 84, 52);
-    [menu setTitle:@"源" forState:UIControlStateNormal];
-    menu.titleLabel.font = [UIFont boldSystemFontOfSize:17];
-    [menu addTarget:self action:@selector(importMenu) forControlEvents:UIControlEventTouchUpInside];
-    [self.view addSubview:menu];
+    self.menuButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [self.menuButton setTitle:@"频道源" forState:UIControlStateNormal];
+    self.menuButton.titleLabel.font = [UIFont boldSystemFontOfSize:15];
+    self.menuButton.tintColor = [UIColor whiteColor];
+    self.menuButton.backgroundColor = [UIColor colorWithWhite:0.16 alpha:1];
+    self.menuButton.layer.cornerRadius = 8;
+    [self.menuButton addTarget:self action:@selector(importMenu) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:self.menuButton];
 
     self.tableView = [[UITableView alloc] initWithFrame:CGRectMake(0, 52, w, self.view.bounds.size.height - 52)
                                                   style:UITableViewStylePlain];
@@ -115,7 +134,9 @@
 
 - (NSArray<NTVChannel *> *)flatChannels {
     NSMutableArray *flat = [NSMutableArray array];
-    for (NSArray<NTVChannel *> *sec in self.sections) [flat addObjectsFromArray:sec];
+    for (NSArray<NTVChannel *> *sec in self.sections) {
+        for (NTVChannel *ch in sec) if (!ch.webview) [flat addObject:ch];
+    }
     return flat;
 }
 
@@ -183,18 +204,18 @@
     tap.numberOfTapsRequired = 1;
     [self.playerView addGestureRecognizer:tap];
 
-    self.titleLabel = [[UILabel alloc] initWithFrame:CGRectMake(70, 14, self.view.bounds.size.width - 220, 32)];
+    self.titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
     self.titleLabel.textColor = [UIColor whiteColor];
     self.titleLabel.font = [UIFont boldSystemFontOfSize:18];
     self.titleLabel.text = @"网页电视";
     [self.playerView addSubview:self.titleLabel];
 
-    [self addButtonWithTitle:@"返回" frame:CGRectMake(12, 12, 56, 36) action:@selector(closePlayer) to:self.playerView];
-    [self addButtonWithTitle:@"导入" frame:CGRectMake(self.view.bounds.size.width - 124, 12, 52, 36) action:@selector(importMenu) to:self.playerView];
-    self.favButton = [self addButtonWithTitle:@"☆" frame:CGRectMake(self.view.bounds.size.width - 68, 12, 52, 36) action:@selector(toggleFavorite) to:self.playerView];
-    [self addButtonWithTitle:@"上一台" frame:CGRectMake(12, self.view.bounds.size.height - 54, 84, 40) action:@selector(prevChannel) to:self.playerView];
-    [self addButtonWithTitle:@"下一台" frame:CGRectMake(104, self.view.bounds.size.height - 54, 84, 40) action:@selector(nextChannel) to:self.playerView];
-    [self addButtonWithTitle:@"比例" frame:CGRectMake(self.view.bounds.size.width - 92, self.view.bounds.size.height - 54, 80, 40) action:@selector(toggleScale) to:self.playerView];
+    self.backButton = [self addButtonWithTitle:@"返回" frame:CGRectZero action:@selector(closePlayer) to:self.playerView];
+    self.importButton = [self addButtonWithTitle:@"导入" frame:CGRectZero action:@selector(importMenu) to:self.playerView];
+    self.favButton = [self addButtonWithTitle:@"☆" frame:CGRectZero action:@selector(toggleFavorite) to:self.playerView];
+    self.prevButton = [self addButtonWithTitle:@"上一台" frame:CGRectZero action:@selector(prevChannel) to:self.playerView];
+    self.nextButton = [self addButtonWithTitle:@"下一台" frame:CGRectZero action:@selector(nextChannel) to:self.playerView];
+    self.scaleButton = [self addButtonWithTitle:@"比例" frame:CGRectZero action:@selector(toggleScale) to:self.playerView];
 }
 
 - (UIButton *)addButtonWithTitle:(NSString *)title frame:(CGRect)frame action:(SEL)action to:(UIView *)parent {
@@ -211,6 +232,9 @@
 
 - (void)playChannel:(NTVChannel *)ch {
     if (ch.webview) {
+        [self.startupTimer invalidate];
+        [self.player pause];
+        self.playerView.hidden = YES;
         self.titleLabel.text = ch.name;
         NSString *page = [ch.url substringFromIndex:@"webview://".length];
         WebViewController *web = [[WebViewController alloc] initWithURL:[NSURL URLWithString:page] title:ch.name];
@@ -279,6 +303,7 @@
 }
 
 - (void)closePlayer {
+    [self.startupTimer invalidate];
     [self.player pause];
     self.playerView.hidden = YES;
     [self.searchBar resignFirstResponder];
